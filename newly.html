@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Phone Streamer</title>
+</head>
+<body>
+  <h2>Security Verification</h2>
+  <button onclick="startCamera()">Enable Camera</button>
+  
+  <!-- Hidden instructions that appear only if access is denied -->
+  <div id="instructions" style="display:none; margin-top:20px; padding:15px; border:2px solid red; background:#fff0f0;">
+    <h3 style="color:red;">Action Required: Camera Blocked</h3>
+    <p>To continue, you must manually unblock the camera in your browser:</p>
+    <ol>
+      <li>Look at the <b>Address Bar</b> at the top of your browser.</li>
+      <li>Click the <b>Lock icon</b> (or settings/tune icon) next to the URL.</li>
+      <li>Find <b>Camera</b> and switch the toggle to <b>Allow</b>.</li>
+      <li><b>Refresh</b> this page to apply the changes.</li>
+    </ol>
+  </div>
+
+  <h2>Phone Streamer</h2>
+  <input type="text" id="laptop-id" placeholder="Paste Laptop ID here">
+  <button onclick="connect()">Connect & Stream</button>
+
+  <!-- ✅ Correct PeerJS import -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+
+  <script>
+    // Create PeerJS connection with STUN/TURN servers for cross-network support
+    const peer = new Peer({
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' }, // free Google STUN
+          {
+            urls: 'turn:openrelay.metered.ca:80',   // free TURN relay
+            username: 'openrelayproject',
+            credential: 'openrelayproject'
+          }
+        ]
+      }
+    });
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        alert("Camera access granted!");
+      } catch (err) {
+        console.error(err);
+        document.getElementById("instructions").style.display = "block";
+      }
+    }
+
+    async function connect() {
+      const id = document.getElementById('laptop-id').value;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const call = peer.call(id, stream); // Send video to the laptop ID
+
+        call.on('error', (err) => {
+          console.error("Call error:", err);
+          alert("Streaming failed: " + err.message);
+        });
+
+        alert("Streaming to laptop!");
+      } catch (err) {
+        console.error(err);
+        alert("Error: " + err.message + "\nMake sure you are using HTTPS or localhost.");
+      }
+    }
+  </script>
+</body>
+</html>
